@@ -27,7 +27,7 @@ Zero-dependency Rust (`edition = "2021"`, `Apache-2.0`) reference primitives, C-
 From **[crates.io](https://crates.io/crates/jos)**:
 
 ```sh
-cargo add jos athena-jos foxtana alaia
+cargo add jos athena-jos foxtana alaia krmen josfox
 ```
 
 ```toml
@@ -37,6 +37,8 @@ jos-core = "0.1.0"
 athena-jos = "0.1.0"
 foxtana = "0.1.0"
 alaia = "0.1.0"
+krmen = "0.1.0"
+josfox = "0.1.0"
 ```
 
 ```rust
