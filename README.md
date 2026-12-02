@@ -24,12 +24,19 @@ Zero-dependency Rust (`edition = "2021"`, `Apache-2.0`) reference primitives, C-
 
 ## Install & Use in `Cargo.toml`
 
-Via Git (works immediately without registry setup):
+From **[crates.io](https://crates.io/crates/jos)**:
+
+```sh
+cargo add jos athena-jos foxtana alaia
+```
 
 ```toml
 [dependencies]
-jos = { git = "https://github.com/josfox-jos/jos-rs", tag = "v0.1.0" }
-athena-jos = { git = "https://github.com/josfox-jos/jos-rs", tag = "v0.1.0" }
+jos = "0.1.0"
+jos-core = "0.1.0"
+athena-jos = "0.1.0"
+foxtana = "0.1.0"
+alaia = "0.1.0"
 ```
 
 ```rust
