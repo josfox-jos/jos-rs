@@ -1,0 +1,14 @@
+[package]
+name = "krmen"
+version = "0.1.0"
+edition = "2021"
+description = "Multi-layer .jos UI compiler (L0 7-device CSS @container grid, L1 marble backgrounds, L2 tokens, L3 components, L5 FX)."
+license = "Apache-2.0"
+documentation = "https://josfox.cloud"
+repository = "https://github.com/josfox-jos/jos-rs"
+keywords = ["krmen", "jos", "ui", "css", "container-queries"]
+categories = ["gui", "web-programming"]
+readme = "README.md"
+
+[dependencies]
+jos-core = { version = "0.1.0", path = "../jos-core" }

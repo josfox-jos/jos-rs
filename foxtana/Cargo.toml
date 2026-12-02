@@ -1,0 +1,14 @@
+[package]
+name = "foxtana"
+version = "0.1.0"
+edition = "2021"
+description = "Official Rust coordinator SDK for FOXTANA (.jos): Paso Cero context crystals, intention contracts, and 4-JOSID sadmin gate verification."
+license = "Apache-2.0"
+documentation = "https://josfox.cloud"
+repository = "https://github.com/josfox-jos/jos-rs"
+keywords = ["foxtana", "jos", "ai-agents", "mcp", "a2a"]
+categories = ["api-bindings", "cryptography"]
+readme = "README.md"
+
+[dependencies]
+jos-core = { version = "0.1.0", path = "../jos-core" }

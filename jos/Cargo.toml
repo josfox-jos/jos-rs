@@ -1,0 +1,19 @@
+[package]
+name = "jos"
+version = "0.1.0"
+edition = "2021"
+description = "Official Rust & C FFI SDK (libjos) for .jos (JSON Operating System): seal intentions, verify RFC 8785 JCS crystals, and call from Rust, C, C++, or Swift."
+license = "Apache-2.0"
+homepage = "https://jos.mx"
+documentation = "https://josfox.cloud"
+repository = "https://github.com/josfox-jos/jos-rs"
+keywords = ["jos", "dotjos", "ffi", "ai-agents", "mcp"]
+categories = ["api-bindings", "cryptography", "encoding"]
+readme = "README.md"
+
+[lib]
+name = "jos"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+jos-core = { version = "0.1.0", path = "../jos-core" }

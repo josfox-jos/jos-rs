@@ -1,0 +1,12 @@
+[package]
+name = "jos-core"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust reference primitives for .jos (JSON Operating System): RFC 8785 JCS canonicalization and SHA-256 content-addressed sealing (art_<hex>)."
+license = "Apache-2.0"
+homepage = "https://jos.mx"
+documentation = "https://josfox.cloud"
+repository = "https://github.com/josfox-jos/jos-rs"
+keywords = ["jos", "dotjos", "jcs", "ai-agents", "mcp"]
+categories = ["encoding", "cryptography", "config"]
+readme = "README.md"

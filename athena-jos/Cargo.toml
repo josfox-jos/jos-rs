@@ -1,0 +1,19 @@
+[package]
+name = "athena-jos"
+version = "0.1.0"
+edition = "2021"
+description = "Official native ATHENA L2 Judge Engine for .jos (specs/engines/judge/0.1.0): Gate E0 evidence completeness, $0 deterministic Stage-1 grading, ATH-008 LLM spend cutoff, and ATH-007 routing signals with C ABI."
+license = "Apache-2.0"
+homepage = "https://jos.mx"
+documentation = "https://josfox.cloud"
+repository = "https://github.com/josfox-jos/jos-rs"
+keywords = ["jos", "athena", "ai-evals", "judge", "ffi"]
+categories = ["algorithms", "api-bindings", "cryptography"]
+readme = "README.md"
+
+[lib]
+name = "athena_jos"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+jos-core = { version = "0.1.0", path = "../jos-core" }

@@ -1,0 +1,23 @@
+name: Rust Conformance & C-ABI CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  conformance:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run workspace unit & conformance vector tests
+        run: cargo test --workspace --all-targets
+      - name: Run 1,000-step JCS + SHA-256 chain benchmark
+        run: cargo run --release -p jos-core --example jcr_bench
+      - name: Build C-ABI staticlib & cdylib (jos + athena-jos)
+        run: cargo build --release -p jos -p athena-jos

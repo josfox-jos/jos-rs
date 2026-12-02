@@ -1,0 +1,14 @@
+[package]
+name = "alaia"
+version = "0.1.0"
+edition = "2021"
+description = "Official Rust multi-agent .jos Swarm DAG orchestrator with capability confinement and zero-token crystal replay."
+license = "Apache-2.0"
+documentation = "https://josfox.cloud"
+repository = "https://github.com/josfox-jos/jos-rs"
+keywords = ["alaia", "jos", "ai-agents", "dag", "a2a"]
+categories = ["concurrency", "cryptography"]
+readme = "README.md"
+
+[dependencies]
+jos-core = { version = "0.1.0", path = "../jos-core" }

@@ -1,0 +1,64 @@
+{
+  "spec": "profiles/polyglot-sdk/0.1.0 (specs/profiles/polyglot-sdk/0.1.0/SPEC.md)",
+  "cases": [
+    {
+      "id": "sha256-empty",
+      "rule": "PSDK1",
+      "op": "sha256",
+      "input_utf8": "",
+      "expect_hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "sha256-nist-abc",
+      "rule": "PSDK1",
+      "op": "sha256",
+      "input_utf8": "abc",
+      "expect_hex": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "id": "jcs-key-order-and-escape",
+      "rule": "PSDK2",
+      "op": "jcs",
+      "input": {
+        "meta": { "version": "0.1.0", "name": "a<b>&\"c\"\n" },
+        "jos": { "version": "2.0.0", "kind": "atom" },
+        "intention": { "objective": "order check" },
+        "integrity": { "signature": "", "hash": "" }
+      },
+      "expect_jcs": "{\"integrity\":{\"hash\":\"\",\"signature\":\"\"},\"intention\":{\"objective\":\"order check\"},\"jos\":{\"kind\":\"atom\",\"version\":\"2.0.0\"},\"meta\":{\"name\":\"a<b>&\\\"c\\\"\\n\",\"version\":\"0.1.0\"}}"
+    },
+    {
+      "id": "seal-polyglot-hello",
+      "rule": "PSDK3",
+      "op": "seal_atom",
+      "input": {
+        "name": "polyglot-hello",
+        "version": "0.1.0",
+        "objective": "Verify deterministic cross-language JCS sealing"
+      },
+      "expect_pre_jcs": "{\"integrity\":{\"hash\":\"\",\"signature\":\"\"},\"intention\":{\"objective\":\"Verify deterministic cross-language JCS sealing\"},\"jos\":{\"kind\":\"atom\",\"version\":\"2.0.0\"},\"meta\":{\"name\":\"polyglot-hello\",\"version\":\"0.1.0\"}}",
+      "expect_art": "art_29e4c96d9008bcb90349b38ce6b2b517de0916612c4f799e216f2d036fb11ce1",
+      "expect_hash": "sha256:29e4c96d9008bcb90349b38ce6b2b517de0916612c4f799e216f2d036fb11ce1"
+    },
+    {
+      "id": "seal-polyglot-gate",
+      "rule": "PSDK3",
+      "op": "seal_atom",
+      "input": {
+        "name": "polyglot-gate",
+        "version": "0.1.0",
+        "objective": "Zero-dependency FIPS 180-4 SHA-256 and RFC 8785 JCS parity"
+      },
+      "expect_pre_jcs": "{\"integrity\":{\"hash\":\"\",\"signature\":\"\"},\"intention\":{\"objective\":\"Zero-dependency FIPS 180-4 SHA-256 and RFC 8785 JCS parity\"},\"jos\":{\"kind\":\"atom\",\"version\":\"2.0.0\"},\"meta\":{\"name\":\"polyglot-gate\",\"version\":\"0.1.0\"}}",
+      "expect_art": "art_70e98d53d854c8fa65c4e3ff92e54c6cb0c0231d8a2c70f0a1fe7c6b6cb40c94",
+      "expect_hash": "sha256:70e98d53d854c8fa65c4e3ff92e54c6cb0c0231d8a2c70f0a1fe7c6b6cb40c94"
+    },
+    {
+      "id": "verify-tamper-refused",
+      "rule": "PSDK4",
+      "op": "verify_tamper",
+      "sealed_json": "{\"integrity\":{\"hash\":\"sha256:29e4c96d9008bcb90349b38ce6b2b517de0916612c4f799e216f2d036fb11ce1\",\"signature\":\"\"},\"intention\":{\"objective\":\"TAMPERED\"},\"jos\":{\"kind\":\"atom\",\"version\":\"2.0.0\"},\"meta\":{\"name\":\"polyglot-hello\",\"version\":\"0.1.0\"}}",
+      "expect_valid": false
+    }
+  ]
+}
