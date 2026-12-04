@@ -46,7 +46,7 @@ use jos::{seal_atom, verify_atom};
 
 fn main() -> Result<(), String> {
     let (sealed_jcs, art_id) = seal_atom("polyglot-hello", "Verify cross-language parity");
-    assert_eq!(art_id, "art_29e4c96d2971b68260c97051672c69b5c5b03e6b3556d3c99527e43c9245f83f");
+    assert_eq!(art_id, "art_45ac00c1e435f7374bb364a0aca4eb34bb19ea164b40769b4991e745dbb4bca9");
     assert_eq!(verify_atom(&sealed_jcs)?, art_id);
     Ok(())
 }

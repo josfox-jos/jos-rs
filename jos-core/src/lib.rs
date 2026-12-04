@@ -7,6 +7,16 @@ use std::fmt::Write as _;
 
 /// Semantic version of `jos-core`.
 pub const VERSION: &str = "0.1.0";
+/// Default artifact metadata version; do not change when releasing the SDK.
+pub const ATOM_META_VERSION: &str = "0.1.0";
+
+/// Check fields against the canonical atom schema, counting Unicode scalars.
+pub fn try_seal_atom(name: &str, objective: &str) -> Result<(String, String), String> {
+    if name.is_empty() || name.chars().count() > 128 || objective.chars().count() > 1000 {
+        return Err("invalid atom fields".into());
+    }
+    Ok(seal_atom(name, objective))
+}
 
 const K: [u32; 64] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -96,6 +106,14 @@ pub fn escape_json_str(s: &str) -> String {
 
 struct JParser<'a> { b: &'a [u8], p: usize }
 impl<'a> JParser<'a> {
+    fn hex4(&mut self) -> Result<u32, String> {
+        if self.b.len() - self.p < 4 { return Err("bad unicode escape".into()); }
+        let bytes = &self.b[self.p..self.p+4];
+        if !bytes.iter().all(u8::is_ascii_hexdigit) { return Err("bad hex".into()); }
+        let text = std::str::from_utf8(bytes).map_err(|_| "bad hex")?;
+        self.p += 4;
+        u32::from_str_radix(text, 16).map_err(|_| "bad hex".into())
+    }
     fn ws(&mut self) { while self.p < self.b.len() && matches!(self.b[self.p], b' ' | b'\t' | b'\r' | b'\n') { self.p += 1; } }
     fn parse_str(&mut self) -> Result<String, String> {
         self.ws();
@@ -114,10 +132,14 @@ impl<'a> JParser<'a> {
                     b'b' => raw.push(0x08), b'f' => raw.push(0x0c),
                     b'n' => raw.push(b'\n'), b'r' => raw.push(b'\r'), b't' => raw.push(b'\t'),
                     b'u' => {
-                        if self.p + 4 > self.b.len() { return Err("bad \\u".into()); }
-                        let hx = std::str::from_utf8(&self.b[self.p..self.p + 4]).map_err(|_| "hex")?;
-                        let cp = u32::from_str_radix(hx, 16).map_err(|_| "hex")?;
-                        self.p += 4;
+                        let mut cp = self.hex4()?;
+                        if (0xd800..=0xdbff).contains(&cp) {
+                            if !self.b[self.p..].starts_with(b"\\u") { return Err("missing low surrogate".into()); }
+                            self.p += 2;
+                            let low = self.hex4()?;
+                            if !(0xdc00..=0xdfff).contains(&low) { return Err("invalid low surrogate".into()); }
+                            cp = 0x10000 + ((cp - 0xd800) << 10) + (low - 0xdc00);
+                        }
                         let ch = char::from_u32(cp).ok_or_else(|| "surrogate".to_string())?;
                         let mut buf = [0u8; 4];
                         raw.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
@@ -174,7 +196,13 @@ impl<'a> JParser<'a> {
                 if self.b[self.p] == b'-' { self.p += 1; }
                 while self.p < self.b.len() && self.b[self.p].is_ascii_digit() { self.p += 1; }
                 let s = std::str::from_utf8(&self.b[st..self.p]).map_err(|_| "int")?;
-                Ok(JosValue::Int(s.parse::<i64>().map_err(|_| "int")?))
+                let digits = s.strip_prefix('-').unwrap_or(s);
+                if digits.len() > 1 && digits.starts_with('0') { return Err("leading zero".into()); }
+                let n = s.parse::<i64>().map_err(|_| "int")?;
+                if !(-9007199254740992..=9007199254740992).contains(&n) {
+                    return Err("integer outside exact JOS range".into());
+                }
+                Ok(JosValue::Int(n))
             }
             _ => Err("unexpected token".into()),
         }
@@ -199,7 +227,11 @@ impl JosValue {
             JosValue::Int(n) => n.to_string(),
             JosValue::Str(s) => escape_json_str(s),
             JosValue::Array(items) => format!("[{}]", items.iter().map(|v| v.to_jcs()).collect::<Vec<_>>().join(",")),
-            JosValue::Object(map) => format!("{{{}}}", map.iter().map(|(k, v)| format!("{}:{}", escape_json_str(k), v.to_jcs())).collect::<Vec<_>>().join(",")),
+            JosValue::Object(map) => {
+                let mut entries: Vec<_> = map.iter().collect();
+                entries.sort_by(|(a, _), (b, _)| a.encode_utf16().cmp(b.encode_utf16()));
+                format!("{{{}}}", entries.into_iter().map(|(k, v)| format!("{}:{}", escape_json_str(k), v.to_jcs())).collect::<Vec<_>>().join(","))
+            },
         }
     }
     pub fn as_str(&self) -> Option<&str> { if let JosValue::Str(s) = self { Some(s) } else { None } }
@@ -213,7 +245,7 @@ pub fn seal_atom(name: &str, objective: &str) -> (String, String) {
     jos_hdr.insert("version".into(), JosValue::Str("2.0.0".into()));
     let mut meta = BTreeMap::new();
     meta.insert("name".into(), JosValue::Str(name.into()));
-    meta.insert("version".into(), JosValue::Str(VERSION.into()));
+    meta.insert("version".into(), JosValue::Str(ATOM_META_VERSION.into()));
     let mut intention = BTreeMap::new();
     intention.insert("objective".into(), JosValue::Str(objective.into()));
     let mut empty_integ = BTreeMap::new();
@@ -242,18 +274,31 @@ pub fn verify_atom(doc_json: &str) -> Result<String, String> {
     let segs: Vec<&str> = ver.split('.').collect();
     if segs.len() != 3 || segs.iter().any(|s| s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit())) { return Err("invalid jos.version".into()); }
     let name = root.get("meta").and_then(JosValue::as_obj).and_then(|m| m.get("name")).and_then(JosValue::as_str).ok_or("missing meta.name")?;
-    if name.is_empty() { return Err("empty meta.name".into()); }
+    if name.is_empty() || name.chars().count() > 128 { return Err("invalid meta.name length".into()); }
+    if let Some(intention) = root.get("intention") {
+        let intention = intention.as_obj().ok_or("invalid intention")?;
+        if let Some(objective) = intention.get("objective") {
+            let objective = objective.as_str().ok_or("invalid objective")?;
+            if objective.chars().count() > 1000 { return Err("invalid objective length".into()); }
+        }
+    }
     let hash_str = root.get("integrity").and_then(JosValue::as_obj).and_then(|i| i.get("hash")).and_then(JosValue::as_str).ok_or("missing integrity.hash")?.to_string();
     let want_hex = hash_str.strip_prefix("sha256:").ok_or("bad hash prefix")?;
     if want_hex.len() != 64 { return Err("bad hash len".into()); }
+    let legacy = ver.starts_with("1.0.") && root.get("integrity")
+        .and_then(JosValue::as_obj).map(|i| !i.contains_key("signature")).unwrap_or(false);
     if let Some(JosValue::Object(integ)) = root.get_mut("integrity") {
         integ.insert("hash".into(), JosValue::Str(String::new()));
-        if integ.contains_key("signature") {
-            integ.insert("signature".into(), JosValue::Str(String::new()));
-        }
+    }
+    let legacy_hex = if legacy { Some(sha256_hex(JosValue::Object(root.clone()).to_jcs().as_bytes())) } else { None };
+    if let Some(JosValue::Object(integ)) = root.get_mut("integrity") {
+        // Section 8.1: absent signature is inserted for the canonical hash.
+        integ.insert("signature".into(), JosValue::Str(String::new()));
     }
     let got_hex = sha256_hex(JosValue::Object(root).to_jcs().as_bytes());
-    if got_hex != want_hex { return Err("integrity.hash mismatch".into()); }
+    if got_hex != want_hex && legacy_hex.as_deref() != Some(want_hex) {
+        return Err("integrity.hash mismatch".into());
+    }
     Ok(format!("art_{}", got_hex))
 }
 
@@ -302,5 +347,36 @@ mod tests {
         assert_eq!(verify_atom(&svc_signed).unwrap(), format!("art_{}", svc_hex));
         let bad_kind = svc_signed.replace("\"service\"", "\"runbook\"");
         assert!(verify_atom(&bad_kind).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod native_p0_regressions {
+    use super::*;
+    #[test]
+    fn missing_signature_2x() {
+        let (doc, art) = try_seal_atom("fox", "test").unwrap();
+        let omitted = doc.replace(",\"signature\":\"\"", "");
+        assert_eq!(verify_atom(&omitted).unwrap(), art);
+    }
+    #[test]
+    fn unicode_and_key_order() {
+        assert_eq!(JosValue::parse(r#""\ud83e\udd8a""#).unwrap(), JosValue::Str("🦊".into()));
+        assert!(JosValue::parse(r#""\ud83e""#).is_err());
+        assert!(JosValue::parse(r#""\udd8a""#).is_err());
+        assert!(JosValue::parse(r#""\u+123""#).is_err());
+        let v = JosValue::parse(r#"{"\ue000":1,"\ud800\udc00":2}"#).unwrap();
+        assert_eq!(v.to_jcs(), "{\"\u{10000}\":2,\"\u{e000}\":1}");
+    }
+    #[test]
+    fn limits_and_integer_grammar() {
+        assert!(try_seal_atom("", "x").is_err());
+        assert!(try_seal_atom(&"🦊".repeat(128), &"x".repeat(1000)).is_ok());
+        assert!(try_seal_atom(&"🦊".repeat(129), "x").is_err());
+        assert!(try_seal_atom("x", &"x".repeat(1001)).is_err());
+        assert!(JosValue::parse("01").is_err());
+        assert!(JosValue::parse("9007199254740993").is_err());
+        assert_eq!(JosValue::parse("9007199254740992").unwrap().to_jcs(), "9007199254740992");
     }
 }
